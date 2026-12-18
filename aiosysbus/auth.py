@@ -259,7 +259,11 @@ class Auth:
         try:
             async with asyncio.timeout(self.timeout):
                 response = await self.session.request(
-                    method="post", url=self.base_url, json=json, headers=headers
+                    method="post",
+                    url=self.base_url,
+                    json=json,
+                    headers=headers,
+                    verify_ssl=self.verify_tls,
                 )
         except (TimeoutError, asyncio.CancelledError) as error:
             raise TimeoutExceededError(
@@ -302,7 +306,9 @@ class Auth:
         """Return challenge from livebox API."""
         try:
             async with asyncio.timeout(self.timeout):
-                response = await self.session.request(method="get", url=base_url.parent)
+                response = await self.session.request(
+                    method="get", url=base_url.parent, verify_ssl=self.verify_tls
+                )
         except (
             TimeoutError,
             asyncio.CancelledError,

@@ -72,6 +72,29 @@ async def test_connect(mock_post) -> None:
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("verify_tls", [True, False])
+@patch("aiohttp.ClientSession.request", new_callable=create_resp)
+async def test_tls_verification_on_login_and_refresh(mock_request, verify_tls) -> None:
+    """Use the same TLS policy for login, API calls and session renewal."""
+    mock_request.return_value.json.side_effect = [
+        {"data": {"contextID": "first", "groups": "admin"}},
+        {"result": {"errors": ["Session expired"]}},
+        {"data": {"contextID": "second", "groups": "admin"}},
+        {"result": {"lan": "192.168.1.1"}},
+    ]
+    async with AIOSysbus(
+        "username", "password", use_tls=True, port=443, verify_tls=verify_tls
+    ) as api:
+        await api.async_connect()
+        assert await api.nmc.async_get_lan_ip() == {"lan": "192.168.1.1"}
+
+    # Each attempt makes a challenge GET, a createContext POST and an API call.
+    calls = mock_request.await_args_list
+    assert len(calls) == 6
+    assert all(call.kwargs.get("verify_ssl") is verify_tls for call in calls)
+
+
+@pytest.mark.asyncio
 @patch("aiohttp.ClientSession.request", new_callable=create_resp)
 async def test_connect_error(mock_post) -> None:
     """Test connect."""
