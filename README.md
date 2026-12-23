@@ -88,6 +88,23 @@ saved = api.session_state  # store it, e.g. as JSON
 await api.async_release_session(saved)
 ```
 
+### Events
+
+`api.event_channel` receives the events pushed by the Livebox (HTTP long
+polling), in the same session as the API calls:
+
+```python
+def on_event(event: dict) -> None:
+    print(event)
+
+
+api.event_channel.register_callback(on_event)
+# Runs until the task is cancelled or an error is raised.
+await api.event_channel.async_listen(["Devices.Device"])
+```
+
+Use `api.event_channel.async_poll()` to send a single request.
+
 Have a look at the [example.py](https://github.com/cyr-ius/aiosysbus/blob/master/example.py) for a more complete overview.
 
 ## Notes on HTTPS
