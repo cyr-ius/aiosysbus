@@ -11,6 +11,7 @@ from yarl import URL as yurl
 
 from . import api as Api
 from .auth import Auth
+from .events import EventChannel
 from .exceptions import AiosysbusException, AuthenticationFailed
 
 logger = logging.getLogger(__name__)
@@ -43,6 +44,9 @@ class AIOSysbus:
             timeout=timeout,
             verify_tls=verify_tls,
         )
+
+        # Events use long polling, apart from the API calls but in the same session
+        self.event_channel = EventChannel(self._auth)
 
         self._cleanup_session = session is None
         self._authorize = False

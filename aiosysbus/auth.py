@@ -66,22 +66,28 @@ class Auth:
         self.retry = MAX_RETRY
 
         self._cookies: dict[str, str] = {}
+        self._session_lock = asyncio.Lock()
+
+    async def async_get_session_headers(self) -> dict[str, Any]:
+        """Return the headers of the session, opened when there is none."""
+        # The event channel and an API call may both find the session closed.
+        async with self._session_lock:
+            if not self.session_token:
+                await self._async_refresh_session_token()
+
+        headers: dict[str, Any] = {"X-Context": self.session_token}
+        if self._cookies:
+            headers["Cookie"] = ";".join(
+                f"{key}={value}" for key, value in self._cookies.items()
+            )
+        return headers
 
     async def async_request(
         self, method: str, json: dict[str, Any] | None = None
     ) -> Any:
         """Make a request."""
-        if not self.session_token:
-            await self._async_refresh_session_token()
-
-        headers = {
-            "X-Context": self.session_token,
-            "Content-Type": "application/x-sah-ws-1-call+json; charset=UTF-8",
-        }
-        if self._cookies:
-            headers["Cookie"] = ";".join(
-                f"{key}={value}" for key, value in self._cookies.items()
-            )
+        headers = await self.async_get_session_headers()
+        headers["Content-Type"] = "application/x-sah-ws-1-call+json; charset=UTF-8"
 
         try:
             _LOGGER.debug("METHOD:%s URL:%s", method, self.base_url)
