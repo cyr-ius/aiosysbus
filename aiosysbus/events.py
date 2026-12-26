@@ -21,6 +21,7 @@ from .exceptions import (
     TimeoutExceededError,
     UnexpectedResponse,
 )
+from .redact import redact
 
 if TYPE_CHECKING:
     from .auth import Auth
@@ -133,7 +134,8 @@ class EventChannel:
         if errors := result.get("errors") or data.get("errors"):
             raise RetrieveFailed(errors)
 
-        _LOGGER.debug("EVENTS <<< %s", result)
+        if _LOGGER.isEnabledFor(logging.DEBUG):
+            _LOGGER.debug("EVENTS <<< %s", redact(result))
         self._channel_id = result.get("channelid")
         self._channel_token = token
         return result.get("events") or []
