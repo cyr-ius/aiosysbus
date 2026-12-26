@@ -109,4 +109,15 @@ Have a look at the [example.py](https://github.com/cyr-ius/aiosysbus/blob/master
 
 ## Notes on HTTPS
 
-Not implemented
+The connection uses HTTP by default: the password and the session token are sent
+in clear text. Use HTTPS outside your local network, if your Livebox can be
+reached this way:
+
+```python
+api = AIOSysbus(username=xxxx, password=xxxx, host=HOST, port=443, use_tls=True)
+```
+
+Set `port` too, it stays at 80 otherwise. The certificate is verified by default.
+`verify_tls=False` accepts any certificate, such as a self-signed one, but no
+longer protects against someone impersonating the Livebox: keep it for a network
+you trust.
