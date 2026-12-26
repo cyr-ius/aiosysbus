@@ -9,7 +9,7 @@ from multidict import CIMultiDict
 import pytest
 
 from aiosysbus import AIOSysbus
-from aiosysbus.redact import MASK, redact, redact_response
+from aiosysbus.redact import MASK, redact, redact_request, redact_response
 
 SECRET = "s3cr3t-value"
 
@@ -32,6 +32,9 @@ def create_resp():
         ({"RadiusSecret": SECRET}, {"RadiusSecret": MASK}),
         ({"contextID": SECRET}, {"contextID": MASK}),
         ({"clientPIN": SECRET}, {"clientPIN": MASK}),
+        ({"salt": SECRET}, {"salt": MASK}),
+        ({"puk": SECRET}, {"puk": MASK}),
+        ({"RegistrationID": SECRET}, {"RegistrationID": MASK}),
         # A secret given as a name and a value
         (
             {"name": "KeyPassPhrase", "value": SECRET},
@@ -58,6 +61,19 @@ def test_redact(data, expected) -> None:
 def test_redact_response_without_key(request_data) -> None:
     """Test a secret returned alone is masked."""
     assert redact_response(request_data, {"status": SECRET}) == MASK
+
+
+@pytest.mark.parametrize("service", ["Phonebook", "VoiceService.VoiceApplication"])
+def test_redact_personal_data(service) -> None:
+    """Test the contacts and the calls are masked, not the method called."""
+    request = {
+        "service": service,
+        "method": "get",
+        "parameters": {"formattedName": "Jane"},
+    }
+
+    assert redact_request(request) == {**request, "parameters": MASK}
+    assert redact_response(request, {"status": [{"remoteNumber": "0102"}]}) == MASK
 
 
 @pytest.mark.asyncio

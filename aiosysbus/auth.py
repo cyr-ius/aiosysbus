@@ -17,7 +17,7 @@ from .exceptions import (
     TimeoutExceededError,
     UnexpectedResponse,
 )
-from .redact import redact, redact_response
+from .redact import redact, redact_request, redact_response
 
 _LOGGER = logging.getLogger(__name__)
 MAX_RETRY = 5
@@ -93,7 +93,7 @@ class Auth:
         try:
             _LOGGER.debug("METHOD:%s URL:%s", method, self.base_url)
             if _LOGGER.isEnabledFor(logging.DEBUG):
-                _LOGGER.debug("DATA:%s", redact(json))
+                _LOGGER.debug("DATA:%s", redact_request(json))
             async with asyncio.timeout(self.timeout):
                 response = await self.session.request(
                     method,

@@ -10,9 +10,14 @@ MASK = "**REDACTED**"
 # The key "Key" alone is not masked: the Livebox uses it for MAC addresses.
 _SENSITIVE_NAME = re.compile(
     r"passw|passphrase|passwd|secret|token|credential|contextid|sessid"
-    r"|cookie|authorization|psk|(?:wep|shared|private|encryption)_?key|pin$",
+    r"|cookie|authorization|psk|(?:wep|shared|private|encryption)_?key|pin$"
+    r"|^salt$|^puk$|registrationid",
     re.IGNORECASE,
 )
+
+
+# Contacts and call list: personal data, whatever the key.
+_PERSONAL_SERVICES = ("Phonebook", "VoiceService.VoiceApplication")
 
 
 def is_sensitive(name: Any) -> bool:
@@ -41,13 +46,23 @@ def redact(data: Any) -> Any:
     return data
 
 
+def redact_request(request: dict[str, Any] | None) -> Any:
+    """Return a copy of a request with the sensitive values masked."""
+    if request and request.get("service") in _PERSONAL_SERVICES:
+        return {**request, "parameters": _mask(request.get("parameters"))}
+    return redact(request)
+
+
 def redact_response(request: dict[str, Any] | None, response: Any) -> Any:
     """Return a copy of a response with the sensitive values masked.
 
     Some calls return the secret alone, without a key that tells what it is
-    (e.g. getPIN): the whole response is masked when the request asks for one.
+    (e.g. getPIN): the whole response is masked when the request asks for one,
+    or when it is sent to a service that holds personal data.
     """
     request = request or {}
+    if request.get("service") in _PERSONAL_SERVICES:
+        return MASK
     parameters = request.get("parameters")
     name = parameters.get("name") if isinstance(parameters, dict) else None
     if is_sensitive(request.get("method")) or is_sensitive(name):
