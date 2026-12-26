@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import logging
 from unittest.mock import AsyncMock, patch
 
@@ -113,3 +114,37 @@ async def test_event_logs(mock_post, caplog) -> None:
     assert events == [{"KeyPassPhrase": SECRET}]
     assert SECRET not in caplog.text
     assert "EVENTS <<<" in caplog.text
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "handlers",
+    [
+        ["Phonebook"],
+        ["Devices.Device", "VoiceService.VoiceApplication"],
+        # An object above or below the service
+        ["VoiceService"],
+        ["VoiceService.VoiceApplication.CallList"],
+        # The channel may still send the events of a previous request
+        ["Devices.Device"],
+    ],
+)
+@patch("aiohttp.ClientSession.request", new_callable=create_resp)
+async def test_event_logs_personal_data(mock_post, handlers, caplog) -> None:
+    """Test the events of the contacts and the calls are masked in the logs."""
+    caplog.set_level(logging.DEBUG)
+    event = {
+        "data": {
+            "handler": "VoiceService.VoiceApplication",
+            "object": {"attributes": {"remoteNumber": "0102030405"}},
+        }
+    }
+    mock_post.return_value.text.return_value = json.dumps(
+        {"channelid": 7, "events": [event]}
+    )
+    api = AIOSysbus("username", "password")
+    api._auth.session_token = "123456789"
+
+    assert await api.event_channel.async_poll(handlers) == [event]
+    assert "0102030405" not in caplog.text
+    assert "'channelid': 7" in caplog.text

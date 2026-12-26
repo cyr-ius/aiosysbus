@@ -70,6 +70,41 @@ def redact_response(request: dict[str, Any] | None, response: Any) -> Any:
     return redact(response)
 
 
+def redact_events(handlers: list[str], result: dict[str, Any]) -> Any:
+    """Return a copy of an event response with the sensitive values masked.
+
+    All the events are masked when the request listens to a service that holds
+    personal data. Otherwise only the events sent by such a service are: the
+    channel may still send the events of a previous request.
+    """
+    events = result.get("events")
+    if any(_is_personal(handler) for handler in handlers):
+        return {**redact(result), "events": _mask(events)}
+    if isinstance(events, list):
+        result = {
+            **result,
+            "events": [
+                MASK if _is_personal_event(event) else event for event in events
+            ],
+        }
+    return redact(result)
+
+
+def _is_personal(handler: Any) -> bool:
+    """Return True for a personal service, or an object above or below it."""
+    return isinstance(handler, str) and any(
+        f"{handler}.".startswith(f"{service}.")
+        or f"{service}.".startswith(f"{handler}.")
+        for service in _PERSONAL_SERVICES
+    )
+
+
+def _is_personal_event(event: Any) -> bool:
+    """Return True when an event is sent by a service that holds personal data."""
+    data = event.get("data") if isinstance(event, dict) else None
+    return isinstance(data, dict) and _is_personal(data.get("handler"))
+
+
 def _mask(value: Any) -> Any:
     """Mask a value, but keep the ones that only tell whether it is set."""
     return value if value is None or isinstance(value, bool) else MASK
