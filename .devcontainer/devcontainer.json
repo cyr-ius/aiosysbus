@@ -19,8 +19,7 @@
         "ms-azuretools.vscode-docker",
         "ms-vscode-remote.remote-containers",
         "streetsidesoftware.code-spell-checker",
-        "streetsidesoftware.code-spell-checker-french",
-        "anthropic.claude-code"
+        "streetsidesoftware.code-spell-checker-french"
       ],
       "settings": {
         // ── Python ──────────────────────────────────────────────────────
@@ -53,8 +52,5 @@
         "files.trimTrailingWhitespace": true
       }
     }
-  },
-  "mounts": [
-    "source=${env:HOME}/.claude,target=/home/vscode/.claude,type=bind,consistency=cached"
-  ]
+  }
 }
