@@ -41,6 +41,15 @@ def create_resp():
             {"name": "KeyPassPhrase", "value": SECRET},
             {"name": "KeyPassPhrase", "value": MASK},
         ),
+        # Credentials in a URL, the rest of the URL is kept
+        (
+            {"URL": f"ftp://bob:{SECRET}@nas/cfg"},
+            {"URL": f"ftp://{MASK}@nas/cfg"},
+        ),
+        (
+            {"urls": [f"see http://bob:a@{SECRET}@nas:80/a and http://nas/b@c"]},
+            {"urls": [f"see http://{MASK}@nas:80/a and http://nas/b@c"]},
+        ),
         # Values that help to debug are kept
         ({"Key": "00:11:22:33:44:55"}, {"Key": "00:11:22:33:44:55"}),
         ({"ping": 3, "password": None}, {"ping": 3, "password": None}),

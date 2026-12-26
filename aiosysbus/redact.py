@@ -15,6 +15,8 @@ _SENSITIVE_NAME = re.compile(
     re.IGNORECASE,
 )
 
+# User and password of a URL: what stands between "://" and the last "@" of the host part
+_URL_CREDENTIALS = re.compile(r"(?<=://)[^/?#\s]+@")
 
 # Contacts and call list: personal data, whatever the key.
 _PERSONAL_SERVICES = ("Phonebook", "VoiceService.VoiceApplication")
@@ -43,6 +45,8 @@ def redact(data: Any) -> Any:
         }
     if isinstance(data, (list, tuple)):
         return [redact(item) for item in data]
+    if isinstance(data, str):
+        return _URL_CREDENTIALS.sub(f"{MASK}@", data)
     return data
 
 
