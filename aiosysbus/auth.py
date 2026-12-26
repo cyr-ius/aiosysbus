@@ -17,6 +17,7 @@ from .exceptions import (
     TimeoutExceededError,
     UnexpectedResponse,
 )
+from .redact import redact, redact_request, redact_response
 
 _LOGGER = logging.getLogger(__name__)
 MAX_RETRY = 5
@@ -91,7 +92,8 @@ class Auth:
 
         try:
             _LOGGER.debug("METHOD:%s URL:%s", method, self.base_url)
-            _LOGGER.debug("DATA:%s", json)
+            if _LOGGER.isEnabledFor(logging.DEBUG):
+                _LOGGER.debug("DATA:%s", redact_request(json))
             async with asyncio.timeout(self.timeout):
                 response = await self.session.request(
                     method,
@@ -138,7 +140,8 @@ class Auth:
             raise RetrieveFailed(error_msg)
 
         self.retry = MAX_RETRY
-        _LOGGER.debug("RESPONSE: %s", result)
+        if _LOGGER.isEnabledFor(logging.DEBUG):
+            _LOGGER.debug("RESPONSE: %s", redact_response(json, result))
         return result
 
     async def post(
@@ -220,7 +223,7 @@ class Auth:
             _LOGGER.debug("Session context released")
             return True
 
-        _LOGGER.debug("Logout failed (APIResponse: %s)", rjson)
+        _LOGGER.debug("Logout failed (APIResponse: %s)", redact(rjson))
         return False
 
     def _clear_session(self) -> None:
@@ -305,7 +308,7 @@ class Auth:
 
         session_token = rjson.get("data").get("contextID")
         session_permissions = rjson.get("data").get("groups")
-        _LOGGER.debug("Token %s", session_token)
+        _LOGGER.debug("Session opened")
         return (session_token, session_permissions)
 
     async def _async_get_challenge(self, base_url: URL) -> None:
